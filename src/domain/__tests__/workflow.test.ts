@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { AppError } from "../errors";
 import type { RequestStatus } from "../request";
 import type { User } from "../user";
-import { availableActions, validateTransition, type TransitionAction } from "../workflow";
+import {
+  availableActions,
+  TRANSITIONS,
+  validateTransition,
+  type TransitionAction,
+} from "../workflow";
+import { REQUEST_STATUSES } from "../request";
 
 const creator: User = { id: "creator-1", name: "Alice", role: "Creator" };
 const otherCreator: User = { id: "creator-2", name: "Carol", role: "Creator" };
@@ -83,6 +89,25 @@ describe("validateTransition", () => {
       expect(result.error.status).toBe(409);
       expect(result.error.details?.[0]?.message).toContain("final state");
     }
+  });
+});
+
+describe("TRANSITIONS table", () => {
+  it("declares rules for every status and only valid targets", () => {
+    for (const status of REQUEST_STATUSES) {
+      expect(TRANSITIONS[status]).toBeDefined();
+      const actions = TRANSITIONS[status].map((rule) => rule.action);
+      expect(new Set(actions).size).toBe(actions.length);
+      for (const rule of TRANSITIONS[status]) {
+        expect(REQUEST_STATUSES).toContain(rule.to);
+        expect(rule.roles.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("has no transitions out of final states", () => {
+    expect(TRANSITIONS.Approved).toEqual([]);
+    expect(TRANSITIONS.Cancelled).toEqual([]);
   });
 });
 

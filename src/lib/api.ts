@@ -1,4 +1,4 @@
-import type { RequestRecord, RequestStatus } from "@/domain/request";
+import type { RequestRecord } from "@/domain/request";
 import type { User } from "@/domain/user";
 import type { TransitionAction } from "@/domain/workflow";
 
@@ -55,15 +55,8 @@ export async function fetchUsers(): Promise<User[]> {
   return data;
 }
 
-export async function fetchRequests(filters: {
-  status?: RequestStatus | "";
-  createdBy?: string;
-} = {}): Promise<RequestRecord[]> {
-  const params = new URLSearchParams();
-  if (filters.status) params.set("status", filters.status);
-  if (filters.createdBy) params.set("createdBy", filters.createdBy);
-  const query = params.size > 0 ? `?${params}` : "";
-  const { data } = await request<{ data: RequestRecord[] }>(`/api/requests${query}`);
+export async function fetchRequests(): Promise<RequestRecord[]> {
+  const { data } = await request<{ data: RequestRecord[] }>("/api/requests");
   return data;
 }
 

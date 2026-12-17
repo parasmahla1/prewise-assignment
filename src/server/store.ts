@@ -2,9 +2,8 @@ import type { RequestRecord } from "@/domain/request";
 import type { User } from "@/domain/user";
 
 /**
- * Module-scoped in-memory state. Next.js keeps route handlers in the same
- * server process during `next dev`/`next start`, so a singleton stored on
- * globalThis survives hot reloads and stays shared across API routes.
+ * In-memory state stored on globalThis so every API route in the same server
+ * process shares it, and `next dev` hot reloads do not wipe it.
  */
 export interface Store {
   users: Map<string, User>;

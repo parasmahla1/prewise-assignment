@@ -5,8 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { RequestRecord } from "@/domain/request";
-import type { TransitionAction } from "@/domain/workflow";
-import { availableActions, TRANSITIONS } from "@/domain/workflow";
+import { availableActions, type TransitionAction } from "@/domain/workflow";
 import { ApiError, fetchRequest, transitionRequest } from "@/lib/api";
 import { useCurrentUser } from "@/lib/currentUser";
 
@@ -17,23 +16,22 @@ const ACTION_LABELS: Record<TransitionAction, string> = {
   cancel: "Cancel request",
 };
 
-const ACTION_CLASS: Record<TransitionAction, string> = {
-  submit: "primary",
-  approve: "success",
-  reject: "danger",
-  cancel: "danger",
+const ACTION_CLASSES: Record<TransitionAction, string> = {
+  submit: "btn primary",
+  approve: "btn primary",
+  reject: "btn danger",
+  cancel: "btn danger",
 };
 
 export default function RequestDetailPage() {
-  const params = useParams<{ id: string }>();
-  const id = params.id;
+  const { id } = useParams<{ id: string }>();
   const { user, users, loading: userLoading } = useCurrentUser();
   const [request, setRequest] = useState<RequestRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<TransitionAction | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,101 +50,98 @@ export default function RequestDetailPage() {
     if (!userLoading) void load();
   }, [load, userLoading]);
 
-  async function onAction(action: TransitionAction) {
+  async function runAction(action: TransitionAction) {
     if (!user) return;
-    setBusyAction(action);
+    setBusy(true);
     setActionError(null);
     setNotice(null);
     try {
       const updated = await transitionRequest(id, action, user.id);
       setRequest(updated);
-      setNotice(`Request moved to ${updated.status}.`);
+      setNotice(`Request is now ${updated.status}.`);
     } catch (caught) {
       setActionError(caught instanceof ApiError ? caught.message : "Action failed.");
     } finally {
-      setBusyAction(null);
+      setBusy(false);
     }
   }
 
   if (loading) {
-    return <div className="empty">Loading request…</div>;
+    return (
+      <div className="state-panel">
+        <p>Loading request…</p>
+      </div>
+    );
   }
 
   if (error || !request) {
     return (
-      <section className="panel">
-        <h1>Request not found</h1>
-        <p className="subtle">{error ?? "The requested record does not exist."}</p>
-        <p style={{ marginTop: 16 }}>
-          <Link href="/">Back to requests</Link>
-        </p>
-      </section>
+      <>
+        <Link href="/" className="back-link">
+          ← Back to requests
+        </Link>
+        <div className="state-panel">
+          <p>{error ?? "The requested record does not exist."}</p>
+        </div>
+      </>
     );
   }
 
   const actions = user ? availableActions(request, user) : [];
   const creator = users.find((candidate) => candidate.id === request.createdBy);
-  const allowedByStatus = TRANSITIONS[request.status].map((rule) => rule.action);
 
   return (
     <>
-      <div className="spread" style={{ marginBottom: 20 }}>
-        <div>
-          <h1>{request.title}</h1>
-          <p className="subtle">{request.id}</p>
-        </div>
-        <Link href="/">Back</Link>
-      </div>
+      <Link href="/" className="back-link">
+        ← Back to requests
+      </Link>
 
-      <section className="panel">
-        <div className="spread" style={{ marginBottom: 16 }}>
-          <StatusBadge status={request.status} />
-          <div className="meta">
-            <span>Created by {creator ? `${creator.name}` : request.createdBy}</span>
+      <div className="title-row">
+        <h1>{request.title}</h1>
+        <StatusBadge status={request.status} />
+      </div>
+      <p className="muted" style={{ marginBottom: 20 }}>
+        {request.id}
+      </p>
+
+      <div className="detail-grid">
+        <section className="panel">
+          <h2>Description</h2>
+          <p className="description-text">{request.description}</p>
+          <div className="meta" style={{ marginTop: 18 }}>
+            <span>Created by {creator?.name ?? request.createdBy}</span>
+            <span>Created {new Date(request.createdAt).toLocaleString()}</span>
             <span>Updated {new Date(request.updatedAt).toLocaleString()}</span>
           </div>
-        </div>
+        </section>
 
-        <h2>Description</h2>
-        <pre className="description">{request.description}</pre>
+        <section className="panel">
+          <h2>Actions</h2>
+          <div className="action-stack">
+            {notice ? <div className="alert success">{notice}</div> : null}
+            {actionError ? <div className="alert error">{actionError}</div> : null}
 
-        <div className="meta" style={{ marginTop: 16 }}>
-          <span>ID: {request.id}</span>
-          <span>Created: {new Date(request.createdAt).toLocaleString()}</span>
-        </div>
-      </section>
-
-      <section className="panel">
-        <h2>Actions</h2>
-
-        {notice ? <div className="alert success" style={{ marginBottom: 12 }}>{notice}</div> : null}
-        {actionError ? <div className="alert error" style={{ marginBottom: 12 }}>{actionError}</div> : null}
-
-        {actions.length === 0 ? (
-          <p className="subtle">
-            {allowedByStatus.length === 0
-              ? "This request is in a final state and can no longer change."
-              : `Your role (${user?.role ?? "none"}) cannot perform any action on this request. Only the creator can act on their own request.`}
-          </p>
-        ) : (
-          <div className="actions">
-            {actions.map((action) => (
-              <button
-                key={action}
-                className={ACTION_CLASS[action]}
-                disabled={busyAction !== null}
-                onClick={() => void onAction(action)}
-              >
-                {busyAction === action ? "Working…" : ACTION_LABELS[action]}
-              </button>
-            ))}
+            {actions.length > 0 ? (
+              actions.map((action) => (
+                <button
+                  key={action}
+                  className={`${ACTION_CLASSES[action]} block`}
+                  disabled={busy}
+                  onClick={() => void runAction(action)}
+                >
+                  {ACTION_LABELS[action]}
+                </button>
+              ))
+            ) : (
+              <p className="muted">
+                {user
+                  ? "No actions are available to you for this request in its current state."
+                  : "Select a user to act as."}
+              </p>
+            )}
           </div>
-        )}
-
-        <div className="meta" style={{ marginTop: 16 }}>
-          <span>Workflow: Draft → Submitted → Approved / Rejected / Cancelled</span>
-        </div>
-      </section>
+        </section>
+      </div>
     </>
   );
 }

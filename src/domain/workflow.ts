@@ -35,32 +35,20 @@ export const TRANSITIONS: Readonly<
   Cancelled: [],
 };
 
-export const ACTION_TO_STATUS: Readonly<Record<TransitionAction, RequestStatus>> = {
-  submit: "Submitted",
-  approve: "Approved",
-  reject: "Rejected",
-  cancel: "Cancelled",
-};
-
 export type TransitionResult =
   | { ok: true; rule: TransitionRule }
   | { ok: false; error: AppError };
 
-function describe(status: RequestStatus): string {
-  return status;
-}
-
-export function findRule(
+function findRule(
   from: RequestStatus,
   action: TransitionAction,
 ): TransitionRule | undefined {
-  return TRANSITIONS[from]?.find((rule) => rule.action === action);
+  return TRANSITIONS[from].find((rule) => rule.action === action);
 }
 
 /**
- * Validates a status change for a given actor. Role and ownership checks are
- * intentionally separate from the edge check so the API can return a precise
- * error code for each failure mode.
+ * Validates a status change for a given actor. The edge, role, and ownership
+ * checks are separate so the API can return a precise error code for each.
  */
 export function validateTransition(
   request: Pick<RequestRecord, "status" | "createdBy">,
@@ -77,7 +65,7 @@ export function validateTransition(
       ok: false,
       error: new AppError(
         "INVALID_TRANSITION",
-        `Cannot ${action} a request in "${describe(request.status)}" status.`,
+        `Cannot ${action} a request in "${request.status}" status.`,
         allowed
           ? [{ path: "status", message: `Allowed actions: ${allowed}.` }]
           : [{ path: "status", message: "This request is in a final state." }],
@@ -112,7 +100,7 @@ export function availableActions(
   request: Pick<RequestRecord, "status" | "createdBy">,
   actor: User,
 ): TransitionAction[] {
-  return (TRANSITIONS[request.status] ?? [])
+  return TRANSITIONS[request.status]
     .filter(
       (rule) =>
         rule.roles.includes(actor.role) &&

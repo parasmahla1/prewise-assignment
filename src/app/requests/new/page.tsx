@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DESCRIPTION_MAX, TITLE_MAX } from "@/domain/schemas";
 import { ApiError, createRequest } from "@/lib/api";
 import { useCurrentUser } from "@/lib/currentUser";
 
@@ -50,27 +51,30 @@ export default function NewRequestPage() {
 
   if (!loading && user?.role !== "Creator") {
     return (
-      <section className="panel">
-        <h1>Not allowed</h1>
-        <p className="subtle">Only users with the Creator role can create requests.</p>
-        <p style={{ marginTop: 16 }}>
-          <Link href="/">Back to requests</Link>
-        </p>
-      </section>
+      <>
+        <Link href="/" className="back-link">
+          ← Back to requests
+        </Link>
+        <div className="state-panel">
+          <p>Only users with the Creator role can create requests.</p>
+        </div>
+      </>
     );
   }
 
   return (
     <>
-      <div className="spread" style={{ marginBottom: 20 }}>
+      <Link href="/" className="back-link">
+        ← Back to requests
+      </Link>
+      <div className="page-header">
         <div>
           <h1>New request</h1>
-          <p className="subtle">Saved as a Draft. You can submit it for review afterwards.</p>
+          <p className="muted">New requests start as Draft and can be submitted for review.</p>
         </div>
-        <Link href="/">Back</Link>
       </div>
 
-      <section className="panel">
+      <section className="panel form-panel">
         <form className="stack" onSubmit={onSubmit} noValidate>
           {formError ? <div className="alert error">{formError}</div> : null}
 
@@ -78,14 +82,24 @@ export default function NewRequestPage() {
             <label htmlFor="title">Title</label>
             <input
               id="title"
+              type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. Purchase new laptops"
-              maxLength={200}
+              placeholder="Purchase engineering laptops"
+              maxLength={TITLE_MAX}
               aria-invalid={Boolean(fieldErrors.title)}
+              aria-describedby={fieldErrors.title ? "title-error" : "title-hint"}
             />
+            <div className="field-foot">
+              <span id="title-hint" className="hint">
+                Between 3 and {TITLE_MAX} characters.
+              </span>
+              <span className="counter">
+                {title.length}/{TITLE_MAX}
+              </span>
+            </div>
             {fieldErrors.title ? (
-              <span className="alert error" style={{ padding: "6px 10px" }}>
+              <span id="title-error" className="field-error" role="alert">
                 {fieldErrors.title}
               </span>
             ) : null}
@@ -97,21 +111,31 @@ export default function NewRequestPage() {
               id="description"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Explain what you need and why."
+              placeholder="Replace aging laptops for the engineering team."
+              maxLength={DESCRIPTION_MAX}
               aria-invalid={Boolean(fieldErrors.description)}
+              aria-describedby={fieldErrors.description ? "description-error" : "description-hint"}
             />
+            <div className="field-foot">
+              <span id="description-hint" className="hint">
+                Between 10 and {DESCRIPTION_MAX} characters.
+              </span>
+              <span className="counter">
+                {description.length}/{DESCRIPTION_MAX}
+              </span>
+            </div>
             {fieldErrors.description ? (
-              <span className="alert error" style={{ padding: "6px 10px" }}>
+              <span id="description-error" className="field-error" role="alert">
                 {fieldErrors.description}
               </span>
             ) : null}
           </div>
 
-          <div className="actions">
-            <button type="submit" className="primary" disabled={submitting || !user}>
+          <div className="form-actions">
+            <button type="submit" className="btn primary" disabled={submitting || !user}>
               {submitting ? "Creating…" : "Create draft"}
             </button>
-            <Link href="/" className="button-link">
+            <Link href="/" className="btn">
               Cancel
             </Link>
           </div>

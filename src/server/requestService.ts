@@ -1,5 +1,5 @@
 import { AppError } from "@/domain/errors";
-import type { RequestRecord, RequestStatus } from "@/domain/request";
+import type { RequestRecord } from "@/domain/request";
 import type { CreateRequestInput, ListRequestsQuery } from "@/domain/schemas";
 import type { User } from "@/domain/user";
 import { validateTransition, type TransitionAction } from "@/domain/workflow";
@@ -75,18 +75,4 @@ export function getUser(id: string): User {
     throw new AppError("UNAUTHENTICATED", "Unknown user.");
   }
   return user;
-}
-
-export function countByStatus(): Record<RequestStatus, number> {
-  const counts: Record<RequestStatus, number> = {
-    Draft: 0,
-    Submitted: 0,
-    Approved: 0,
-    Rejected: 0,
-    Cancelled: 0,
-  };
-  for (const request of store.requests.values()) {
-    counts[request.status] += 1;
-  }
-  return counts;
 }

@@ -14,18 +14,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <CurrentUserProvider>
-          <div className="shell">
-            <header className="topbar">
-              <div>
-                <Link href="/" className="brand">
-                  Request Workflow
-                </Link>{" "}
-                <span className="subtle">Draft · Submitted · Approved · Rejected · Cancelled</span>
-              </div>
+          <header className="site-header">
+            <div className="header-inner">
+              <Link href="/" className="brand">
+                Request Workflow
+              </Link>
               <UserSwitcher />
-            </header>
-            <main>{children}</main>
-          </div>
+            </div>
+          </header>
+          <main className="shell">{children}</main>
         </CurrentUserProvider>
       </body>
     </html>
